@@ -1,0 +1,21 @@
+[submodule "packages/core"]
+	path = packages/core
+	url = https://github.com/JacobFV/loqua-core.git
+[submodule "packages/react"]
+	path = packages/react
+	url = https://github.com/JacobFV/loqua-react.git
+[submodule "packages/node"]
+	path = packages/node
+	url = https://github.com/JacobFV/loqua-node.git
+[submodule "packages/cli"]
+	path = packages/cli
+	url = https://github.com/JacobFV/loqua-cli.git
+[submodule "services/api"]
+	path = services/api
+	url = https://github.com/JacobFV/loqua-api.git
+[submodule "apps/dashboard"]
+	path = apps/dashboard
+	url = https://github.com/JacobFV/loqua-dashboard.git
+[submodule "apps/web"]
+	path = apps/web
+	url = https://github.com/JacobFV/loqua-web.git
