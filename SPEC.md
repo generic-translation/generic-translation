@@ -289,3 +289,69 @@ Imports from `@loqua/react` (or `@loqua/react/next`, `@loqua/react/server`):
   leaves are either `"message"` or `["message", { "context": "…" }]`; ids are dot paths.
 - Also: `<LoquaProvider>`, `useLocale()`, `useSetLocale()`, `useLocales()`, `<LocaleSelector>`,
   standalone `<Num>`, `<Currency>`, `<DateTime>`, `<RelativeTime>` formatting components, and `<Tx>` / `tx()` for runtime (on-demand) translation on the server.
+
+# Addendum 2 — publishing, billing, SSO/SCIM, GitHub agent, more frameworks
+
+## Publishing convention (all packages)
+
+- The unscoped npm name `loqua` is taken. The CLI package is **`@loqua/cli`** (bin still `loqua`);
+  the documented invocation is `npx @loqua/cli <command>` or, once installed as a devDependency, `loqua <command>` / `npx loqua`.
+- Every package is version `0.1.0`, has `publishConfig: { "access": "public" }`, a `files` allow-list,
+  `repository`, and a `prepublishOnly` that builds and tests.
+- Cross-package deps use real ranges (`"@loqua/core": "^0.1.0"`), and local development links come from
+  `pnpm-workspace.yaml` `overrides` (e.g. `"@loqua/core": "link:../core"`). That file stays settings-only (no `packages:`).
+- New directories: `packages/vue` (`@loqua/vue`, repo `loqua-vue`), `packages/react-native` (`@loqua/react-native`,
+  repo `loqua-react-native`), `packages/tanstack-start` (`@loqua/tanstack-start`, repo `loqua-tanstack-start`),
+  `packages/python` (PyPI `loqua`, repo `loqua-python`), `packages/integrations` (repo `loqua-integrations`:
+  `@loqua/sanity`, `@loqua/storyblok`, `@loqua/google-drive`). All public, MIT.
+
+## New API routes
+
+All gated features degrade cleanly: when the relevant secrets are absent the route returns
+`501 { code: "<feature>_not_configured" }` and the `GET` status route reports `configured: false`.
+
+### Billing (Stripe; secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`)
+
+Prepaid credits. Usage is priced per 1,000 source tokens; each org gets a free monthly allowance.
+When Stripe is not configured the instance is in preview mode and never blocks on credits.
+
+    GET  /v1/orgs/:orgId/billing
+      -> { configured, plan: "preview"|"usage", creditsCents, freeAllowance: { tokens, usedTokens, resetsAt },
+           rates: { batchPer1kTokensCents, runtimePer1kTokensCents }, autoReload: { enabled, thresholdCents, amountCents },
+           transactions: [{ id, type: "topup"|"usage"|"adjustment", amountCents, description, createdAt }] }
+    POST /v1/orgs/:orgId/billing/checkout   { amountCents (>= 500), returnUrl } -> { url }
+    POST /v1/orgs/:orgId/billing/portal     { returnUrl } -> { url }
+    PUT  /v1/orgs/:orgId/billing/auto-reload { enabled, thresholdCents, amountCents }
+    POST /webhooks/stripe                   (Stripe-Signature verified; credits the org on checkout.session.completed)
+
+When configured and an org has exhausted both allowance and credits: `402 { code: "credits_insufficient" }` on translate/entries/files.
+
+### SSO (OIDC) and SCIM
+
+    GET/PUT/DELETE /v1/orgs/:orgId/sso   { issuer, clientId, clientSecret (write-only), domains: string[], enforce: boolean, defaultRole }
+                                         GET -> { configured, issuer?, clientId?, domains, enforce, defaultRole, redirectUri }
+    GET  /v1/auth/sso/discover?email=    -> { sso: boolean, orgId? }
+    GET  /v1/auth/sso/start?orgId=&returnTo=   -> 302 to the IdP (authorization code + PKCE, state in KV)
+    GET  /v1/auth/sso/callback           -> 302 to `<dashboard>/sso/callback#token=lq-sess-…` (or `#error=…`); JIT-provisions the user into the org
+    When `enforce` is true, password login is rejected (`403 sso_required`) for users whose email domain matches.
+
+    POST   /v1/orgs/:orgId/scim/token    -> { token: "lq-scim-…" } (once; stored hashed; rotates)
+    DELETE /v1/orgs/:orgId/scim/token
+    SCIM 2.0 under /scim/v2/:orgId : ServiceProviderConfig, ResourceTypes, Schemas,
+      Users (GET list with `filter=userName eq "…"`, startIndex/count; POST; GET; PUT; PATCH (active, name, role extension); DELETE)
+    Bearer `lq-scim-…`. Deactivating/deleting removes org membership and revokes sessions.
+
+### GitHub agent (GitHub App; secrets `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_SLUG`, `GITHUB_WEBHOOK_SECRET`)
+
+    GET  /v1/github/app                         -> { configured, slug?, installUrl? }
+    GET  /v1/orgs/:orgId/github/installations   -> [{ installationId, account, repos: [{ fullName, defaultBranch, private }] }]
+    POST /v1/orgs/:orgId/github/installations   { installationId }   (called by the dashboard after the GitHub install redirect; verified against GitHub)
+    GET  /v1/projects/:projectId/github         -> { configured, connection?: { repo, installationId, baseBranch, configPath, trigger: "push"|"manual", branchPrefix, autoMerge, publish } }
+    PUT  /v1/projects/:projectId/github         (same fields)      DELETE to disconnect
+    POST /v1/projects/:projectId/github/run     -> { runId }
+    GET  /v1/projects/:projectId/github/runs    -> [{ id, status: "queued"|"running"|"completed"|"failed"|"no_changes", trigger, commitSha, prUrl?, error?, stats, createdAt, completedAt? }]
+    POST /webhooks/github                       (X-Hub-Signature-256 verified; `push` on the base branch starts a run; `installation` events sync)
+
+A run: read `loqua.config.json` and the source files matching `src` from the repo via the GitHub API, extract messages
+(same serialization/hashes as the CLI), translate, write `output` locale files (and `files` config outputs) to a branch
+`<branchPrefix><baseBranch>`, and open or update a pull request.

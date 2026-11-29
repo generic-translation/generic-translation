@@ -15,7 +15,12 @@ as a git submodule.
 | `packages/core` | [loqua-core](https://github.com/JacobFV/loqua-core) | public (MIT) | `@loqua/core`: ICU messages, hashing, locale utilities, formatting, API client. Zero dependencies. |
 | `packages/react` | [loqua-react](https://github.com/JacobFV/loqua-react) | public (MIT) | `@loqua/react`: `<T>`, hooks, server components, Next.js integration. |
 | `packages/node` | [loqua-node](https://github.com/JacobFV/loqua-node) | public (MIT) | `@loqua/node`: server-side i18n with Express, Fastify and Hono adapters. |
-| `packages/cli` | [loqua-cli](https://github.com/JacobFV/loqua-cli) | public (MIT) | `loqua` CLI: extract, translate, validate, publish; plus a GitHub Action. |
+| `packages/cli` | [loqua-cli](https://github.com/JacobFV/loqua-cli) | public (MIT) | `@loqua/cli` (command `loqua`): extract, translate, validate, publish; plus a GitHub Action. |
+| `packages/vue` | [loqua-vue](https://github.com/JacobFV/loqua-vue) | public (MIT) | `@loqua/vue`: Vue 3 plugin, components and composables. |
+| `packages/react-native` | [loqua-react-native](https://github.com/JacobFV/loqua-react-native) | public (MIT) | `@loqua/react-native`. Not yet run on a device. |
+| `packages/tanstack-start` | [loqua-tanstack-start](https://github.com/JacobFV/loqua-tanstack-start) | public (MIT) | `@loqua/tanstack-start`: server-side locale resolution and loaders. |
+| `packages/python` | [loqua-python](https://github.com/JacobFV/loqua-python) | public (MIT) | Python SDK with Flask, FastAPI and Django integrations. |
+| `packages/integrations` | [loqua-integrations](https://github.com/JacobFV/loqua-integrations) | public (MIT) | Sanity, Storyblok and Google Drive integrations. Experimental: never run against the real services. |
 | `services/api` | loqua-api | private | Cloudflare Worker (Hono, D1, KV, Workers AI): translation engine, jobs, files, CDN. |
 | `apps/dashboard` | loqua-dashboard | private | React dashboard: projects, translation editor, glossary, keys, publishing. |
 | `apps/web` | loqua-web | private | Astro marketing and documentation site. |
@@ -45,8 +50,9 @@ checkout. The packages are not published to npm yet.
 
 [`SPEC.md`](./SPEC.md) is the cross-repo contract: message format, hashing, HTTP API, config file.
 
-## Not included
+## Status
 
-- Billing: usage is metered but nothing is charged.
-- A hosted GitHub App agent: the CLI's GitHub Action opens translation pull requests instead.
-- SSO/SCIM.
+- Nothing is published to npm or PyPI yet. The unscoped npm name `loqua` belongs to someone else, so the CLI is `@loqua/cli`.
+- Billing (Stripe) and the GitHub App agent are implemented in the API but switched off on the hosted instance until
+  their credentials are added; see `docs/stripe.md` and `docs/github-app.md` in the API repo. Both are tested against mocks only.
+- SSO (OIDC) is tested against an in-test identity provider only. SCIM is verified in production.

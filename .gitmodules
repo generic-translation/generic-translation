@@ -19,3 +19,18 @@
 [submodule "apps/web"]
 	path = apps/web
 	url = https://github.com/JacobFV/loqua-web.git
+[submodule "packages/vue"]
+	path = packages/vue
+	url = https://github.com/JacobFV/loqua-vue.git
+[submodule "packages/react-native"]
+	path = packages/react-native
+	url = https://github.com/JacobFV/loqua-react-native.git
+[submodule "packages/tanstack-start"]
+	path = packages/tanstack-start
+	url = https://github.com/JacobFV/loqua-tanstack-start.git
+[submodule "packages/python"]
+	path = packages/python
+	url = https://github.com/JacobFV/loqua-python.git
+[submodule "packages/integrations"]
+	path = packages/integrations
+	url = https://github.com/JacobFV/loqua-integrations.git
