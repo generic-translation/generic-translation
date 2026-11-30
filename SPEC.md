@@ -1,6 +1,6 @@
-# Loqua — shared contract
+# Generic Translation — shared contract
 
-Loqua is an AI-powered internationalization platform: open-source i18n libraries, a CLI,
+Generic Translation is an AI-powered internationalization platform: open-source i18n libraries, a CLI,
 a hosted translation API with a CDN, a dashboard, and a marketing/docs site.
 It is an original product. Do NOT copy the name, logo, copy, or visual design of any
 existing company. Write all copy fresh.
@@ -12,19 +12,19 @@ record it in your repo's `DEVIATIONS.md` so the integrator can reconcile.
 
 | Dir                | Repo (github.com/JacobFV) | Visibility | Package          |
 |--------------------|---------------------------|------------|------------------|
-| `packages/core`    | `loqua-core`              | public     | `@loqua/core`    |
-| `packages/react`   | `loqua-react`             | public     | `@loqua/react`   |
-| `packages/node`    | `loqua-node`              | public     | `@loqua/node`    |
-| `packages/cli`     | `loqua-cli`               | public     | `loqua` (bin `loqua`) |
-| `services/api`     | `loqua-api`               | private    | Cloudflare Worker `loqua-api` |
-| `apps/dashboard`   | `loqua-dashboard`         | private    | Cloudflare Worker `loqua-dash` |
-| `apps/web`         | `loqua-web`               | private    | Cloudflare Worker `loqua-web` |
+| `packages/core`    | `generic-translation-core`              | public     | `@generic-translation/core`    |
+| `packages/react`   | `generic-translation-react`             | public     | `@generic-translation/react`   |
+| `packages/node`    | `generic-translation-node`              | public     | `@generic-translation/node`    |
+| `packages/cli`     | `generic-translation-cli`               | public     | `generic-translation` (bin `generic-translation`) |
+| `services/api`     | `generic-translation-api`               | private    | Cloudflare Worker `generic-translation-api` |
+| `apps/dashboard`   | `generic-translation-dashboard`         | private    | Cloudflare Worker `generic-translation-dash` |
+| `apps/web`         | `generic-translation-web`               | private    | Cloudflare Worker `generic-translation-web` |
 
 Rules for every directory:
 - It is a standalone project: own `package.json`, own lockfile, own `node_modules`
   (pnpm, NO root workspace). TypeScript, ESM, Node >= 20. MIT `LICENSE` for public repos.
-- Depend on core with `"@loqua/core": "link:../core"` (from `packages/*`) or
-  `"link:../../packages/core"` (from `apps/*`). `@loqua/core` has ZERO runtime dependencies
+- Depend on core with `"@generic-translation/core": "link:../core"` (from `packages/*`) or
+  `"link:../../packages/core"` (from `apps/*`). `@generic-translation/core` has ZERO runtime dependencies
   and builds to `dist/` (ESM + CJS + `.d.ts`, via tsup). `services/api` does NOT depend on core.
 - Only touch files inside your own directory. Do not `git init`, commit, or push — the
   integrator does that. Include a `.gitignore` (node_modules, dist, .wrangler, .env*, .dev.vars).
@@ -33,10 +33,10 @@ Rules for every directory:
 
 ## URLs
 
-- API: `https://loqua-api.jacobfv123.workers.dev`  (DEFAULT_BASE_URL)
-- CDN: `https://loqua-api.jacobfv123.workers.dev/cdn/{projectId}/{locale}.json`
-- Dashboard: `https://loqua-dash.jacobfv123.workers.dev`
-- Web/docs: `https://loqua-web.jacobfv123.workers.dev`
+- API: `https://generic-translation-api.jacobfv123.workers.dev`  (DEFAULT_BASE_URL)
+- CDN: `https://generic-translation-api.jacobfv123.workers.dev/cdn/{projectId}/{locale}.json`
+- Dashboard: `https://generic-translation-dashboard.jacobfv123.workers.dev`
+- Web/docs: `https://generic-translation.pages.dev`
 - Deploys use `wrangler` v4 with `CLOUDFLARE_ACCOUNT_ID` set in the environment.
 
 ## Message format (the only wire format)
@@ -58,14 +58,14 @@ Every translatable unit is an **ICU MessageFormat string with numbered tags**:
 `hash = first 32 hex chars of SHA-256( JSON.stringify([dataFormat, source, context ?? ""]) )` (UTF-8).
 The hash is the key in every translation map. `id` is NOT part of the hash.
 
-### Translation map (CDN payload, local files `public/_loqua/{locale}.json`)
+### Translation map (CDN payload, local files `public/_generic-translation/{locale}.json`)
 
     { "<hash>": "<translated ICU string>", ... }
 
 Dictionary entries (keyed by user id like `nav.home`) are stored by hash too; the libraries
 compute the hash from the source dictionary value (+ optional context).
 
-## `@loqua/core` public API (zero deps; works in browsers, Node, Workers)
+## `@generic-translation/core` public API (zero deps; works in browsers, Node, Workers)
 
 ```ts
 // constants
@@ -113,7 +113,7 @@ export function messagesCompatible(source: string, translation: string): { ok: b
 export function escapeMessage(text: string): string;                   // escape literal text for ICU
 
 // API client
-export class Loqua {
+export class GenericTranslation {
   constructor(opts?: { projectId?: string; apiKey?: string; baseUrl?: string; sourceLocale?: string; fetch?: typeof fetch });
   translate(source: string, targetLocale: string, metadata?: { context?: string; dataFormat?: DataFormat; id?: string }): Promise<{ success: boolean; translation?: string; hash: string; error?: string }>;
   translateMany(requests: { source: string; context?: string; dataFormat?: DataFormat; id?: string }[], targetLocale: string): Promise<TranslationResult[]>;
@@ -128,10 +128,10 @@ export class Loqua {
   downloadFile(fileId: string, locale: string): Promise<{ status: "ready" | "pending"; content?: string; fileName: string }>;
   getProject(): Promise<Project>;
 }
-export class LoquaApiError extends Error { status: number; code: string; }
+export class GenericTranslationApiError extends Error { status: number; code: string; }
 ```
 
-Env vars read by libraries/CLI: `LOQUA_PROJECT_ID`, `LOQUA_API_KEY`, `LOQUA_API_URL`.
+Env vars read by libraries/CLI: `GENERIC_TRANSLATION_PROJECT_ID`, `GENERIC_TRANSLATION_API_KEY`, `GENERIC_TRANSLATION_API_URL`.
 API keys must never reach browser bundles in production.
 
 ## HTTP API (`services/api`)
@@ -142,8 +142,8 @@ Errors: `{ "error": "human text", "code": "snake_case" }` with proper status
 `conflict` 409, `rate_limited` 429, `internal` 500).
 
 Auth: `Authorization: Bearer <token>`.
-- Session tokens `lq-sess-…` (dashboard users; full access per org role).
-- Project API keys `lq-api-…` (shown once; stored hashed). Permissions:
+- Session tokens `gt-sess-…` (dashboard users; full access per org role).
+- Project API keys `gt-api-…` (shown once; stored hashed). Permissions:
   `project:read`, `project:write`, `files:read`, `files:write`, `context:read`, `context:write`,
   `translations:generate` (runtime), `translations:enqueue` (batch jobs), `translations:write` (edit/publish).
   A project key only works on its own project. `:projectId` may be the literal `current` for key auth.
@@ -179,7 +179,7 @@ IDs are prefixed nanoid-style strings: `usr_`, `org_`, `prj_`, `key_`, `job_`, `
                                                  requiresReview: boolean, model: string, createdAt, updatedAt }
     GET  /v1/projects/:projectId/stats         -> { strings, locales: [{ locale, translated, approved, total, percent }], lastPublishedAt, files }
 
-    GET/POST   /v1/projects/:projectId/keys    POST { name, permissions?: string[] } -> { key: "lq-api-…" (once), ...record }
+    GET/POST   /v1/projects/:projectId/keys    POST { name, permissions?: string[] } -> { key: "gt-api-…" (once), ...record }
     DELETE     /v1/projects/:projectId/keys/:keyId
 
     GET/PUT    /v1/projects/:projectId/context  { instructions: string }   (tone/style prompt)
@@ -225,21 +225,21 @@ IDs are prefixed nanoid-style strings: `usr_`, `org_`, `prj_`, `key_`, `job_`, `
     GET  /cdn/:projectId/manifest.json    -> { projectId, defaultLocale, locales, version, publishedAt }
 
 Webhook events: `job.completed`, `job.failed`, `translation.updated`, `translation.approved`, `project.published`.
-Delivery: POST JSON `{ id, type, createdAt, data }` with header `loqua-signature: t=<unix>,v1=<hex hmac-sha256 of "<t>.<body>">`.
+Delivery: POST JSON `{ id, type, createdAt, data }` with header `generic-translation-signature: t=<unix>,v1=<hex hmac-sha256 of "<t>.<body>">`.
 
 If `requiresReview` is true, only `approved` translations are published to the CDN.
 
-## Library/CLI config: `loqua.config.json` (project root)
+## Library/CLI config: `generic-translation.config.json` (project root)
 
 ```json
 {
   "projectId": "prj_…",
-  "baseUrl": "https://loqua-api.jacobfv123.workers.dev",
+  "baseUrl": "https://generic-translation-api.jacobfv123.workers.dev",
   "defaultLocale": "en",
   "locales": ["es", "fr", "ja"],
   "src": ["src/**/*.{ts,tsx,js,jsx}", "app/**/*.{ts,tsx,js,jsx}"],
   "dictionary": "dictionary.json",
-  "output": "public/_loqua/[locale].json",
+  "output": "public/_generic-translation/[locale].json",
   "publish": false,
   "files": { "json": { "include": ["locales/[locale]/*.json"] }, "md": { "include": ["docs/[locale]/**/*.md"] } }
 }
@@ -248,14 +248,14 @@ If `requiresReview` is true, only `approved` translations are published to the C
 In `files.*.include`, `[locale]` is replaced by the default locale to find sources and by each
 target locale to write outputs.
 
-## JSX serialization (shared by `@loqua/react` at runtime and the CLI at build time)
+## JSX serialization (shared by `@generic-translation/react` at runtime and the CLI at build time)
 
-Both must produce byte-identical messages, so the algorithm lives in `@loqua/core`:
+Both must produce byte-identical messages, so the algorithm lives in `@generic-translation/core`:
 
 ```ts
 export type JsxNode =
   | { type: "text"; value: string }                         // already whitespace-cleaned
-  | { type: "element"; children: JsxNode[] }                // any non-Loqua element/component/fragment-with-key
+  | { type: "element"; children: JsxNode[] }                // any non-Generic Translation element/component/fragment-with-key
   | { type: "var"; kind: "var" | "num" | "currency" | "datetime"; name?: string; currency?: string }
   | { type: "plural"; name?: string; branches: Record<string, JsxNode[]> }   // keys: zero one two few many other
   | { type: "branch"; name?: string; branches: Record<string, JsxNode[]>; fallback: JsxNode[] };
@@ -277,33 +277,33 @@ Rules implemented by `serializeJsx`:
 
 ### React surface (what the CLI scans for)
 
-Imports from `@loqua/react` (or `@loqua/react/next`, `@loqua/react/server`):
+Imports from `@generic-translation/react` (or `@generic-translation/react/next`, `@generic-translation/react/server`):
 - `<T id? context?>…children…</T>`; inside it `<Var name?>`, `<Num name?>`, `<Currency name? currency>`,
   `<DateTime name?>`, `<Plural n name? zero? one? two? few? many? other?>`, `<Branch branch name? {...keys}>`.
   Non-literal `{expr}` children directly inside `<T>` are an error — wrap them in `<Var>`.
   String-literal expressions (`{"text"}`, `{' '}`) count as text.
-- `const t = useLoqua()` (client) / `const t = await getLoqua()` (server):
+- `const t = useGenericTranslation()` (client) / `const t = await getGenericTranslation()` (server):
   `t("Hello {name}", { name, $context?: string, $id?: string })` — first arg must be a string literal
   (or no-substitution template literal); it is an ICU message.
 - `const d = useDictionary()` / `await getDictionary()`: `d("nav.home", values?)`. Dictionary file is nested JSON whose
   leaves are either `"message"` or `["message", { "context": "…" }]`; ids are dot paths.
-- Also: `<LoquaProvider>`, `useLocale()`, `useSetLocale()`, `useLocales()`, `<LocaleSelector>`,
+- Also: `<GenericTranslationProvider>`, `useLocale()`, `useSetLocale()`, `useLocales()`, `<LocaleSelector>`,
   standalone `<Num>`, `<Currency>`, `<DateTime>`, `<RelativeTime>` formatting components, and `<Tx>` / `tx()` for runtime (on-demand) translation on the server.
 
 # Addendum 2 — publishing, billing, SSO/SCIM, GitHub agent, more frameworks
 
 ## Publishing convention (all packages)
 
-- The unscoped npm name `loqua` is taken. The CLI package is **`@loqua/cli`** (bin still `loqua`);
-  the documented invocation is `npx @loqua/cli <command>` or, once installed as a devDependency, `loqua <command>` / `npx loqua`.
+- The unscoped npm name `generic-translation` is taken. The CLI package is **`@generic-translation/cli`** (bin still `generic-translation`);
+  the documented invocation is `npx @generic-translation/cli <command>` or, once installed as a devDependency, `generic-translation <command>` / `npx generic-translation`.
 - Every package is version `0.1.0`, has `publishConfig: { "access": "public" }`, a `files` allow-list,
   `repository`, and a `prepublishOnly` that builds and tests.
-- Cross-package deps use real ranges (`"@loqua/core": "^0.1.0"`), and local development links come from
-  `pnpm-workspace.yaml` `overrides` (e.g. `"@loqua/core": "link:../core"`). That file stays settings-only (no `packages:`).
-- New directories: `packages/vue` (`@loqua/vue`, repo `loqua-vue`), `packages/react-native` (`@loqua/react-native`,
-  repo `loqua-react-native`), `packages/tanstack-start` (`@loqua/tanstack-start`, repo `loqua-tanstack-start`),
-  `packages/python` (PyPI `loqua`, repo `loqua-python`), `packages/integrations` (repo `loqua-integrations`:
-  `@loqua/sanity`, `@loqua/storyblok`, `@loqua/google-drive`). All public, MIT.
+- Cross-package deps use real ranges (`"@generic-translation/core": "^0.1.0"`), and local development links come from
+  `pnpm-workspace.yaml` `overrides` (e.g. `"@generic-translation/core": "link:../core"`). That file stays settings-only (no `packages:`).
+- New directories: `packages/vue` (`@generic-translation/vue`, repo `generic-translation-vue`), `packages/react-native` (`@generic-translation/react-native`,
+  repo `generic-translation-react-native`), `packages/tanstack-start` (`@generic-translation/tanstack-start`, repo `generic-translation-tanstack-start`),
+  `packages/python` (PyPI `generic-translation`, repo `generic-translation-python`), `packages/integrations` (repo `generic-translation-integrations`:
+  `@generic-translation/sanity`, `@generic-translation/storyblok`, `@generic-translation/google-drive`). All public, MIT.
 
 ## New API routes
 
@@ -332,14 +332,14 @@ When configured and an org has exhausted both allowance and credits: `402 { code
                                          GET -> { configured, issuer?, clientId?, domains, enforce, defaultRole, redirectUri }
     GET  /v1/auth/sso/discover?email=    -> { sso: boolean, orgId? }
     GET  /v1/auth/sso/start?orgId=&returnTo=   -> 302 to the IdP (authorization code + PKCE, state in KV)
-    GET  /v1/auth/sso/callback           -> 302 to `<dashboard>/sso/callback#token=lq-sess-…` (or `#error=…`); JIT-provisions the user into the org
+    GET  /v1/auth/sso/callback           -> 302 to `<dashboard>/sso/callback#token=gt-sess-…` (or `#error=…`); JIT-provisions the user into the org
     When `enforce` is true, password login is rejected (`403 sso_required`) for users whose email domain matches.
 
-    POST   /v1/orgs/:orgId/scim/token    -> { token: "lq-scim-…" } (once; stored hashed; rotates)
+    POST   /v1/orgs/:orgId/scim/token    -> { token: "gt-scim-…" } (once; stored hashed; rotates)
     DELETE /v1/orgs/:orgId/scim/token
     SCIM 2.0 under /scim/v2/:orgId : ServiceProviderConfig, ResourceTypes, Schemas,
       Users (GET list with `filter=userName eq "…"`, startIndex/count; POST; GET; PUT; PATCH (active, name, role extension); DELETE)
-    Bearer `lq-scim-…`. Deactivating/deleting removes org membership and revokes sessions.
+    Bearer `gt-scim-…`. Deactivating/deleting removes org membership and revokes sessions.
 
 ### GitHub agent (GitHub App; secrets `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_SLUG`, `GITHUB_WEBHOOK_SECRET`)
 
@@ -352,6 +352,6 @@ When configured and an org has exhausted both allowance and credits: `402 { code
     GET  /v1/projects/:projectId/github/runs    -> [{ id, status: "queued"|"running"|"completed"|"failed"|"no_changes", trigger, commitSha, prUrl?, error?, stats, createdAt, completedAt? }]
     POST /webhooks/github                       (X-Hub-Signature-256 verified; `push` on the base branch starts a run; `installation` events sync)
 
-A run: read `loqua.config.json` and the source files matching `src` from the repo via the GitHub API, extract messages
+A run: read `generic-translation.config.json` and the source files matching `src` from the repo via the GitHub API, extract messages
 (same serialization/hashes as the CLI), translate, write `output` locale files (and `files` config outputs) to a branch
 `<branchPrefix><baseBranch>`, and open or update a pull request.

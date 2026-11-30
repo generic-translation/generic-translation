@@ -1,36 +1,36 @@
 [submodule "packages/core"]
 	path = packages/core
-	url = https://github.com/JacobFV/loqua-core.git
+	url = https://github.com/generic-translation/generic-translation-core.git
 [submodule "packages/react"]
 	path = packages/react
-	url = https://github.com/JacobFV/loqua-react.git
+	url = https://github.com/generic-translation/generic-translation-react.git
 [submodule "packages/node"]
 	path = packages/node
-	url = https://github.com/JacobFV/loqua-node.git
+	url = https://github.com/generic-translation/generic-translation-node.git
 [submodule "packages/cli"]
 	path = packages/cli
-	url = https://github.com/JacobFV/loqua-cli.git
+	url = https://github.com/generic-translation/generic-translation-cli.git
 [submodule "services/api"]
 	path = services/api
-	url = https://github.com/JacobFV/loqua-api.git
+	url = https://github.com/generic-translation/generic-translation-api.git
 [submodule "apps/dashboard"]
 	path = apps/dashboard
-	url = https://github.com/JacobFV/loqua-dashboard.git
+	url = https://github.com/generic-translation/generic-translation-dashboard.git
 [submodule "apps/web"]
 	path = apps/web
-	url = https://github.com/JacobFV/loqua-web.git
+	url = https://github.com/generic-translation/generic-translation-web.git
 [submodule "packages/vue"]
 	path = packages/vue
-	url = https://github.com/JacobFV/loqua-vue.git
+	url = https://github.com/generic-translation/generic-translation-vue.git
 [submodule "packages/react-native"]
 	path = packages/react-native
-	url = https://github.com/JacobFV/loqua-react-native.git
+	url = https://github.com/generic-translation/generic-translation-react-native.git
 [submodule "packages/tanstack-start"]
 	path = packages/tanstack-start
-	url = https://github.com/JacobFV/loqua-tanstack-start.git
+	url = https://github.com/generic-translation/generic-translation-tanstack-start.git
 [submodule "packages/python"]
 	path = packages/python
-	url = https://github.com/JacobFV/loqua-python.git
+	url = https://github.com/generic-translation/generic-translation-python.git
 [submodule "packages/integrations"]
 	path = packages/integrations
-	url = https://github.com/JacobFV/loqua-integrations.git
+	url = https://github.com/generic-translation/generic-translation-integrations.git

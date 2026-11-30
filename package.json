@@ -1,7 +1,7 @@
 {
-  "name": "loqua-monorepo",
+  "name": "generic-translation-monorepo",
   "private": true,
-  "description": "Parent repo for Loqua. Each directory under packages/, services/ and apps/ is a git submodule.",
+  "description": "Parent repo for Generic Translation. Each directory under packages/, services/ and apps/ is a git submodule.",
   "scripts": {
     "bootstrap": "node scripts/each.mjs install && node scripts/each.mjs build",
     "build": "node scripts/each.mjs build",
